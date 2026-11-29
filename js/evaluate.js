@@ -1599,6 +1599,115 @@
     });
   }
 
+  // ───────────── Guía: quién controla los fondos, plazo y modo de acción ─────────────
+  // Se deriva DESPUÉS de decide(): no influye en el veredicto. Los plazos solo
+  // usan cifras de timingProfile (orientativas); nunca se prometen resultados.
+  const CONTROL = {
+    you: () => ({
+      who: t("Tú: los fondos están en una wallet cuya clave controlas.", "You: the funds are in a wallet whose key you control.", "Você: os fundos estão em uma carteira cuja chave você controla."),
+      counterpart: t("Ni la red ni un proveedor pueden moverlos por ti.", "Neither the network nor a provider can move them for you.", "Nem a rede nem um provedor podem movê-los por você."),
+    }),
+    provider: () => ({
+      who: t("El proveedor: mientras estén en su plataforma, él decide cuándo y cómo acreditarlos.", "The provider: while the funds are on its platform, it decides when and how to credit them.", "O provedor: enquanto os fundos estiverem na plataforma dele, ele decide quando e como creditá-los."),
+      counterpart: t("Tú puedes aportar datos y reclamar por su canal oficial.", "You can supply data and file a claim through its official channel.", "Você pode fornecer dados e abrir uma reclamação pelo canal oficial."),
+    }),
+    contract: () => ({
+      who: t("Un contrato inteligente (bridge o token): se rige por su código, no por una persona.", "A smart contract (bridge or token): it follows its code, not a person.", "Um contrato inteligente (ponte ou token): segue seu código, não uma pessoa."),
+      counterpart: t("Nadie puede revertir su ejecución; solo se puede esperar o usar las funciones que el contrato ofrece.", "Nobody can reverse its execution; you can only wait or use the functions the contract offers.", "Ninguém pode reverter sua execução; só é possível esperar ou usar as funções que o contrato oferece."),
+    }),
+    third_party: () => ({
+      who: t("Un tercero: la dirección que recibió los fondos pertenece a otra persona o entidad.", "A third party: the receiving address belongs to another person or entity.", "Um terceiro: o endereço que recebeu os fundos pertence a outra pessoa ou entidade."),
+      counterpart: t("Solo esa parte puede devolverlos; ni la red ni 4kiscan pueden obligarla.", "Only that party can return them; neither the network nor 4kiscan can compel it.", "Somente essa parte pode devolvê-los; nem a rede nem o 4kiscan podem obrigá-la."),
+    }),
+    nobody: () => ({
+      who: t("Nadie: la dirección no tiene una clave que pueda usarse.", "Nobody: the address has no usable key.", "Ninguém: o endereço não tem uma chave utilizável."),
+      counterpart: t("No existe una parte a la que reclamar.", "There is no party to claim from.", "Não existe uma parte a quem reclamar."),
+    }),
+    unknown: () => ({
+      who: t("Aún no se puede determinar con los datos disponibles.", "It cannot yet be determined with the available data.", "Ainda não é possível determinar com os dados disponíveis."),
+      counterpart: t("Con el hash y la red exactos se puede aclarar.", "The exact hash and network can clarify it.", "Com o hash e a rede exatos é possível esclarecer."),
+    }),
+  };
+  const ROLE = {
+    self_service: () => t("Tu rol: actuar tú mismo con los pasos indicados; no necesitas permiso de nadie.", "Your role: act yourself with the steps shown; you need nobody’s permission.", "Seu papel: agir você mesmo com os passos indicados; você não precisa da permissão de ninguém."),
+    provider_ticket: () => t("Tu rol: reunir los datos y presentar un reclamo por el canal oficial del proveedor.", "Your role: gather the data and file a claim through the provider’s official channel.", "Seu papel: reunir os dados e apresentar uma reclamação pelo canal oficial do provedor."),
+    wait: () => t("Tu rol: esperar y no reenviar fondos mientras la operación siga en curso.", "Your role: wait, and do not resend funds while the operation is still in progress.", "Seu papel: aguardar e não reenviar fundos enquanto a operação estiver em andamento."),
+    none: () => t("Tu rol: no hay una acción técnica que recupere fondos; conviene evitar repetir el error.", "Your role: there is no technical action that recovers funds; focus on avoiding a repeat.", "Seu papel: não há uma ação técnica que recupere fundos; evite repetir o erro."),
+  };
+  const PRECHECK = {
+    hash: () => t("Ten a mano el hash de la transacción.", "Have the transaction hash at hand.", "Tenha o hash da transação em mãos."),
+    addresses: () => t("Copia las direcciones de origen y destino exactas, sin retipear.", "Copy the exact source and destination addresses; do not retype them.", "Copie os endereços de origem e destino exatos, sem digitar de novo."),
+    network_token: () => t("Anota la red y el token que usaste.", "Note the network and token you used.", "Anote a rede e o token que você usou."),
+    amount_time: () => t("Anota monto, fecha y hora (con zona horaria).", "Note the amount, date and time (with time zone).", "Anote valor, data e hora (com fuso horário)."),
+    provider_status: () => t("Captura el estado que muestra el proveedor para la operación.", "Capture the status the provider shows for the operation.", "Capture o status que o provedor mostra para a operação."),
+    memo: () => t("Ten a mano el memo/tag que debías indicar.", "Have the memo/tag you were supposed to include at hand.", "Tenha em mãos o memo/tag que você deveria informar."),
+    balance: () => t("Confirma tu saldo actual en el explorador antes de actuar.", "Confirm your current balance on the explorer before acting.", "Confirme seu saldo atual no explorador antes de agir."),
+    no_secrets: () => t("Nunca incluyas frase semilla ni clave privada: ningún soporte legítimo las pide.", "Never include a seed phrase or private key: no legitimate support asks for them.", "Nunca inclua frase-semente nem chave privada: nenhum suporte legítimo as pede."),
+  };
+  const TF = {
+    now: () => t("Inmediato: no depende de nadie más.", "Immediate: it does not depend on anyone else.", "Imediato: não depende de mais ninguém."),
+    done: () => t("Ya completado.", "Already completed.", "Já concluído."),
+    gas: () => t("Depende del gas ofrecido; con gas muy bajo puede tardar o no confirmarse.", "It depends on the gas offered; with very low gas it may take long or never confirm.", "Depende do gas oferecido; com gas muito baixo pode demorar ou não ser confirmada."),
+    na: () => t("No aplica: no existe un proceso de recuperación con plazo conocido.", "Not applicable: there is no recovery process with a known timeframe.", "Não se aplica: não existe um processo de recuperação com prazo conhecido."),
+    third: () => t("Sin plazo: depende de que la otra parte decida devolverlos.", "No timeframe: it depends on the other party choosing to return them.", "Sem prazo: depende de a outra parte decidir devolvê-los."),
+    provider: () => t("Sin plazo estándar: lo define el proveedor.", "No standard timeframe: the provider sets it.", "Sem prazo padrão: é definido pelo provedor."),
+    more_data: () => t("No determinado hasta contar con más datos.", "Undetermined until more data is available.", "Indeterminado até haver mais dados."),
+    timing: (ctx) => ctx.timing && ctx.timing.id !== "unknown" ? `${ctx.timing.label}: ${ctx.timing.expected}.` : TF.provider(),
+  };
+  const isExchange = (ctx) => !!(ctx.provider && ctx.provider.kind === "exchange");
+  const hasProvider = (ctx) => !!ctx.provider;
+  // owner / mode pueden ser fijos o funciones del contexto; tf es una clave de TF.
+  const VERDICT_META = {
+    ORIGIN_FAILED: { owner: "you", mode: "self_service", tf: "now", pre: ["balance", "network_token"] },
+    ORIGIN_REPLACED: { owner: "you", mode: "self_service", tf: "now", pre: ["hash", "balance"] },
+    ORIGIN_PENDING: { owner: "you", mode: "wait", tf: "gas", pre: [] },
+    BURN_ADDRESS: { owner: "nobody", mode: "none", tf: "na", pre: [] },
+    TOKEN_CONTRACT: { owner: "contract", mode: "none", tf: "na", pre: [] },
+    LOOKALIKE_ADDRESS: { owner: "third_party", mode: "none", tf: "na", pre: [] },
+    WRONG_RECIPIENT: { owner: "third_party", mode: (c) => hasProvider(c) ? "provider_ticket" : "none", tf: "third", pre: ["hash", "addresses", "amount_time", "provider_status"] },
+    WRONG_NETWORK_ON_SOURCE: { owner: (c) => isExchange(c) ? "provider" : "unknown", mode: (c) => hasProvider(c) ? "provider_ticket" : "self_service", tf: "provider", pre: ["hash", "addresses", "network_token", "amount_time", "provider_status"] },
+    SWAP_NOT_BRIDGE: { owner: "you", mode: "self_service", tf: "now", pre: ["hash", "network_token"] },
+    APPROVAL_ONLY: { owner: "you", mode: "self_service", tf: "now", pre: ["hash", "balance"] },
+    FUNDS_DELIVERED: { owner: "you", mode: "none", tf: "done", pre: [] },
+    DEPOSIT_ARRIVED_PENDING_CREDIT: { owner: "provider", mode: "provider_ticket", tf: "provider", pre: ["hash", "addresses", "network_token", "amount_time", "provider_status", "memo"] },
+    DELIVERED_OTHER_NETWORK: { owner: "you", mode: "self_service", tf: "now", pre: ["hash", "network_token"] },
+    IN_TRANSIT: { owner: "contract", mode: "wait", tf: "timing", pre: [] },
+    DELAYED_BEYOND_NORMAL: { owner: (c) => isExchange(c) ? "provider" : "contract", mode: "provider_ticket", tf: "timing", pre: ["hash", "addresses", "network_token", "amount_time", "provider_status"] },
+    ARRIVAL_UNCONFIRMED: { owner: "unknown", mode: "wait", tf: "timing", pre: [] },
+    INPUT_ADDRESS_ERROR: { owner: "you", mode: "self_service", tf: "now", pre: ["addresses", "network_token"] },
+    WRONG_NETWORK_DECLARED: { owner: "unknown", mode: (c) => hasProvider(c) ? "provider_ticket" : "self_service", tf: "provider", pre: ["hash", "addresses", "network_token", "amount_time", "provider_status"] },
+    MEMO_MISSING: { owner: "provider", mode: "provider_ticket", tf: "provider", pre: ["hash", "addresses", "network_token", "amount_time", "provider_status", "memo"] },
+    NETWORK_NOT_VERIFIABLE: { owner: "unknown", mode: "self_service", tf: "more_data", pre: ["hash", "network_token"] },
+    PROVIDER_PROCESSING: { owner: "provider", mode: "wait", tf: "timing", pre: [] },
+    PROVIDER_REJECTED: { owner: "provider", mode: (c) => hasProvider(c) ? "provider_ticket" : "self_service", tf: "provider", pre: ["hash", "amount_time", "provider_status"] },
+    NEED_HASH: { owner: "unknown", mode: "self_service", tf: "more_data", pre: ["hash"] },
+    HASH_NOT_FOUND: { owner: "unknown", mode: "self_service", tf: "more_data", pre: ["hash", "network_token"] },
+    FOUND_BY_SEARCH: { owner: "you", mode: "self_service", tf: "now", pre: ["hash", "balance"] },
+    INSUFFICIENT_DATA: { owner: "unknown", mode: "self_service", tf: "more_data", pre: ["hash", "addresses", "network_token"] },
+  };
+  const ACTION_MODES = ["self_service", "provider_ticket", "wait", "none"];
+  const fixed = (v, ctx) => typeof v === "function" ? v(ctx) : v;
+
+  function buildGuidance(key, ctx, recoverLevel) {
+    const meta = VERDICT_META[key];
+    if (!meta) return null;
+    const controlOwner = fixed(meta.owner, ctx);
+    let actionMode = fixed(meta.mode, ctx);
+    // Salvaguarda: sin recuperación posible no se ofrece ninguna vía de «rescate».
+    if (["none", "unlikely"].includes(recoverLevel) && !["none", "wait"].includes(actionMode)) actionMode = "none";
+    const ctl = CONTROL[controlOwner](ctx);
+    const items = actionMode === "provider_ticket" || actionMode === "self_service"
+      ? [...meta.pre, "no_secrets"] : [];
+    const timingBased = meta.tf === "timing" && ctx.timing && ctx.timing.id !== "unknown";
+    return {
+      custody: { controlOwner, who: ctl.who, counterpart: ctl.counterpart, yourRole: ROLE[actionMode]() },
+      timeframe: { text: TF[meta.tf](ctx), basis: timingBased ? "typical" : "none", guarantee: false },
+      actionMode,
+      providerKey: ctx.provider ? ctx.provider.key : null,
+      precheckItems: items.map((id) => ({ id, text: PRECHECK[id]() })),
+    };
+  }
+
   // ───────────── API pública ─────────────
   function evaluate(answers, evidence) {
     const A = answers || {};
@@ -1648,11 +1757,12 @@
       nextSteps: userText(nextSteps),
       concepts,
       confidence,
+      guidance: buildGuidance(key, ctx, v.recover && v.recover.level),
       limits: userText(buildLimits(ctx)),
       context: { txState: ctx.txState, delivery: ctx.delivery, timingStatus: ctx.timingStatus, deliveryChain: ctx.deliveryChain, protocol: ctx.protocol },
     };
   }
 
-  Object.assign(K, { evaluate, EVALUATOR_VERDICTS: Object.keys(VERDICTS) });
+  Object.assign(K, { evaluate, EVALUATOR_VERDICTS: Object.keys(VERDICTS), VERDICT_META, ACTION_MODES, buildGuidance });
   if (typeof module !== "undefined" && module.exports) module.exports = K;
 })();

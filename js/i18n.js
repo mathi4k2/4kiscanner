@@ -275,6 +275,27 @@
     },
   };
   for (const locale of Object.keys(ADDITIONAL_COPY)) Object.assign(COPY[locale], ADDITIONAL_COPY[locale]);
+  const GUIDANCE_COPY = {
+    es: {
+      guideControl: "Quién controla tus fondos", guideTimeframe: "Plazo estimado", guideNotGuarantee: "Es una estimación, no una garantía.",
+      guidePrecheck: "Antes de contactar o actuar", guideTicket: "Copiar ticket para soporte", guideOfficial: "Canal oficial de soporte",
+      guideDocs: "Guía del proveedor", guideVerifiedOn: "enlace verificado el", toastTicketCopied: "Ticket copiado",
+      guideSafety: "4kiscan no custodia fondos ni ofrece recuperaciones: nunca compartas tu frase semilla ni tu clave privada, y desconfía de quien ofrezca «recuperarlos» a cambio de un pago.",
+    },
+    en: {
+      guideControl: "Who controls your funds", guideTimeframe: "Estimated timeframe", guideNotGuarantee: "This is an estimate, not a guarantee.",
+      guidePrecheck: "Before contacting or acting", guideTicket: "Copy support ticket", guideOfficial: "Official support channel",
+      guideDocs: "Provider guide", guideVerifiedOn: "link verified on", toastTicketCopied: "Ticket copied",
+      guideSafety: "4kiscan does not hold funds or offer recoveries: never share your seed phrase or private key, and be wary of anyone offering to “recover” them for a fee.",
+    },
+    pt: {
+      guideControl: "Quem controla seus fundos", guideTimeframe: "Prazo estimado", guideNotGuarantee: "É uma estimativa, não uma garantia.",
+      guidePrecheck: "Antes de contatar ou agir", guideTicket: "Copiar ticket para o suporte", guideOfficial: "Canal oficial de suporte",
+      guideDocs: "Guia do provedor", guideVerifiedOn: "link verificado em", toastTicketCopied: "Ticket copiado",
+      guideSafety: "O 4kiscan não custodia fundos nem oferece recuperações: nunca compartilhe sua frase-semente ou chave privada e desconfie de quem se oferecer para “recuperá-los” mediante pagamento.",
+    },
+  };
+  for (const locale of Object.keys(GUIDANCE_COPY)) Object.assign(COPY[locale], GUIDANCE_COPY[locale]);
   for (const locale of Object.keys(COPY)) Object.assign(LOCALES[locale], COPY[locale]);
 
   function normalize(value) {

@@ -401,3 +401,14 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
   .option[aria-pressed="true"] { outline: 2px solid Highlight; }
   .progress__fill { background: Highlight; }
 }
+
+/* Guía: quién controla los fondos, plazo y contacto con el proveedor */
+.guide { margin-top: 1rem; }
+.guide__who { margin: 0.2rem 0 0.4rem; font-weight: 600; line-height: 1.4; }
+.guide__label { margin-top: 0.9rem; }
+.guide__support { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--rule); }
+.guide__support .btn { margin-top: 0.4rem; }
+.guide__safety { margin-top: 0.9rem; font-size: 0.85rem; color: var(--ink-soft); }
+@media (max-width: 63.99em) { .guide { order: 1; } }
+@media (max-width: 39.99em) { .guide__support .btn { width: 100%; min-height: 2.75rem; } }
+@media (max-width: 39.99em) { .link-status { max-width: 10.5rem; min-width: 0; border-radius: 1.2rem; } }

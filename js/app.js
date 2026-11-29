@@ -265,6 +265,20 @@
         <h3 class="section__title section__title--minor">${esc(K.t("limits"))}</h3>
         <ul class="bullets">${r.limits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
     const conceptList = concepts.map((c) => `<details class="learn" id="c-${esc(c.id)}"><summary>${esc(c.term)}</summary><div class="term"><p>${esc(c.short)}</p><p class="term__long">${esc(c.long)}</p></div></details>`).join("");
+    const g = r.guidance;
+    const guidePanel = g ? (() => {
+      let support = "";
+      if (g.actionMode === "provider_ticket") {
+        const entry = K.supportFor(g.providerKey);
+        const link = (url, text) => `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a></li>`;
+        const items = entry
+          ? `${entry.supportUrl ? link(entry.supportUrl, K.t("guideOfficial")) : ""}${entry.docsUrl ? link(entry.docsUrl, K.t("guideDocs")) : ""}`
+          : "";
+        support = `<div class="guide__support">${entry ? `<ul class="bullets">${items}</ul><p class="panel__text">${esc(K.t("guideVerifiedOn"))} ${esc(entry.verifiedAt)}${entry.recoveryNote ? ` · ${esc(entry.recoveryNote)}` : ""}</p>` : `<p class="panel__text">${esc(K.genericSupportNote())}</p>`}<button type="button" class="btn btn--quiet" data-action="copy-ticket">${esc(K.t("guideTicket"))}</button></div>`;
+      }
+      return `<section class="panel guide" aria-labelledby="h-guide" data-owner="${esc(g.custody.controlOwner)}" data-mode="${esc(g.actionMode)}"><p class="panel__label" id="h-guide">${esc(K.t("guideControl"))}</p><p class="guide__who">${esc(g.custody.who)}</p><p class="panel__text">${esc(g.custody.counterpart)}</p><p class="panel__text">${esc(g.custody.yourRole)}</p><p class="panel__label guide__label">${esc(K.t("guideTimeframe"))}</p><p class="panel__text">${esc(g.timeframe.text)} ${esc(K.t("guideNotGuarantee"))}</p>${support}<p class="panel__text guide__safety">${esc(K.t("guideSafety"))}</p></section>`;
+    })() : "";
+    const precheck = g && g.precheckItems.length ? fold("h-pre", esc(K.t("guidePrecheck")), `<ul class="bullets">${g.precheckItems.map((i) => `<li>${esc(i.text)}</li>`).join("")}</ul>`, open) : "";
     return `<article class="result">
       <header class="verdict" data-level="${esc(level)}">
         <div class="verdict__row"><span class="stamp">${esc(K.levelLabel(level))}</span><span class="verdict__confidence">${esc(K.t("confidence"))} ${esc(K.t(`confidence_${r.confidence.level}`))}</span></div>
@@ -278,6 +292,7 @@
           <section class="section" aria-labelledby="h-que-paso"><h2 class="section__title" id="h-que-paso">${esc(K.t("happened"))}</h2><div class="prose">${r.explanation.map((p) => `<p>${esc(p)}</p>`).join("")}</div></section>
           ${alerts ? `<section class="section" aria-label="${esc(K.t("alerts"))}">${alerts}</section>` : ""}
           <section class="section" aria-labelledby="h-pasos"><h2 class="section__title" id="h-pasos">${esc(K.t("nextSteps"))}</h2><ol class="steps-list">${r.nextSteps.map((s) => `<li><span>${esc(s)}</span></li>`).join("")}</ol></section>
+          ${precheck}
           ${fold("h-checks", `${esc(K.t("checks"))} <span class="fold__count">(${r.checks.length})</span>`, checks, open)}
           ${fold("h-datos", esc(K.t("transactionData")), facts, open)}
           ${fold("h-conf", esc(K.t("trust")), trust, open)}
@@ -289,6 +304,7 @@
             <div class="panel"><p class="panel__label">${esc(K.t("clientOperation"))}</p><p class="panel__value">${esc(K.ratingLabel(r.clientOperation.rating))}</p><p class="panel__text">${esc(r.clientOperation.summary || "")}</p></div>
             <div class="panel"><p class="panel__label">${esc(K.t("recoverFunds"))}</p><p class="panel__value">${esc(K.recoverLabel(r.recoverability.level))}</p><p class="panel__text">${esc(r.recoverability.text)}</p></div>
           </div>
+          ${guidePanel}
           <div class="result-actions">
             <button type="button" class="btn" data-action="copy">${esc(K.t("copyReport"))}</button>
             <button type="button" class="btn btn--quiet" data-action="back">${esc(K.t("reviewAnswers"))}</button>
@@ -435,8 +451,9 @@
     announce(state.result ? `${K.t("reportReady")} ${state.result.verdict.headline}` : K.t("reportFailed"));
   }
 
-  async function copyReport() {
-    const text = K.buildReport(state.answers, state.result, { links: explorerLinks(), locale: K.getLocale() });
+  async function copyReport() { return copyText(K.buildReport(state.answers, state.result, { links: explorerLinks(), locale: K.getLocale() }), "toastCopied"); }
+  async function copyTicket() { return copyText(K.buildSupportTicket(state.answers, state.result, { locale: K.getLocale() }).text, "toastTicketCopied"); }
+  async function copyText(text, okKey) {
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -453,7 +470,7 @@
       area.remove();
     }
     const toast = $("#toast");
-    const message = ok ? K.t("toastCopied") : K.t("toastCopyFailed");
+    const message = ok ? K.t(okKey) : K.t("toastCopyFailed");
     if (toast) toast.textContent = message;
     announce(message);
   }
@@ -483,6 +500,7 @@
       else if (action === "restart") restart();
       else if (action === "prev") goBack();
       else if (action === "copy") copyReport();
+      else if (action === "copy-ticket") copyTicket();
       else if (action === "settings") openSettings();
     }
   }

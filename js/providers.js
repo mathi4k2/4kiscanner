@@ -218,6 +218,38 @@
     return localizeTiming(timingProfileBase(ctx));
   }
 
-  Object.assign(K, { FLOWS, NON_EVM_NETWORKS, networkKind, networkOptions, addressMatchesNetwork, findProvider, timingProfile });
+  // ───────────── Canales oficiales de soporte ─────────────
+  // Solo URLs comprobadas en el dominio oficial del proveedor (verified:true).
+  // Si un proveedor no figura aquí, la interfaz muestra el texto genérico seguro.
+  const VERIFIED_AT = "2026-11-28";
+  const PROVIDER_SUPPORT = {
+    binance: { host: "binance.com", supportUrl: "https://www.binance.com/en/support/articles/115000609071-Operation-Guide-for-Help-Center", verified: true, verifiedAt: VERIFIED_AT },
+    coinbase: { host: "coinbase.com", supportUrl: "https://help.coinbase.com/en/coinbase/managing-my-account/other/coinbase-support", verified: true, verifiedAt: VERIFIED_AT },
+    kraken: { host: "kraken.com", supportUrl: "https://www.kraken.com/features/24-7-support", verified: true, verifiedAt: VERIFIED_AT },
+    okx: { host: "okx.com", supportUrl: "https://www.okx.com/en-us/help", verified: true, verifiedAt: VERIFIED_AT },
+    bybit: {
+      host: "bybit.com", supportUrl: "https://www.bybit.com/en/help-center/article/How-to-Submit-a-Support-Ticket",
+      docsUrl: "https://www.bybit.com/en/help-center/article/How-Recover-Missing-Deposit-Self-Service",
+      get recoveryNote() { return t("Bybit publica una guía de recuperación de depósitos por autoservicio.", "Bybit publishes a self-service guide for recovering missing deposits.", "A Bybit publica um guia de autoatendimento para recuperar depósitos ausentes."); },
+      verified: true, verifiedAt: VERIFIED_AT,
+    },
+    metamask: { host: "metamask.io", supportUrl: "https://support.metamask.io/getting-started/how-to-contact-metamask-support/", verified: true, verifiedAt: VERIFIED_AT },
+    ledger: { host: "ledger.com", supportUrl: "https://support.ledger.com/contact-us", verified: true, verifiedAt: VERIFIED_AT },
+    across: { host: "across.to", supportUrl: null, docsUrl: "https://docs.across.to/user-docs/how-to-use-across/bridging", verified: true, verifiedAt: VERIFIED_AT },
+  };
+  /** Entrada de soporte verificada para un proveedor, o null (usar texto genérico). */
+  function supportFor(key) {
+    const entry = key && Object.prototype.hasOwnProperty.call(PROVIDER_SUPPORT, key) ? PROVIDER_SUPPORT[key] : null;
+    return entry && entry.verified ? entry : null;
+  }
+  function genericSupportNote() {
+    return t(
+      "Busca el canal oficial dentro de la app o el sitio del proveedor (no uses enlaces recibidos por mensaje o anuncios).",
+      "Look for the official channel inside the provider’s app or website (do not use links received by message or ads).",
+      "Procure o canal oficial dentro do app ou site do provedor (não use links recebidos por mensagem ou anúncios)."
+    );
+  }
+
+  Object.assign(K, { FLOWS, NON_EVM_NETWORKS, networkKind, networkOptions, addressMatchesNetwork, findProvider, timingProfile, PROVIDER_SUPPORT, supportFor, genericSupportNote });
   if (typeof module !== "undefined" && module.exports) module.exports = K;
 })();

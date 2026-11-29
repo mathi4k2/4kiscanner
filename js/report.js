@@ -128,6 +128,58 @@
     return lines.join("\n");
   }
 
-  Object.assign(K, { LEVEL_LABEL, STATUS_LABEL, BASIS_LABEL, OWNER_LABEL, RATING_LABEL, RECOVER_LABEL, levelLabel, statusLabel, ratingLabel, recoverLabel, buildReport });
+  const TICKET_COPY = {
+    es: {
+      subject: "Consulta por operación cripto", greeting: "Hola, equipo de soporte:",
+      intro: "Necesito ayuda con una operación que no se refleja como esperaba.", summary: "Resumen",
+      data: "Datos de la operación", basis: { chain: "verificado en la red", declared: "declarado por mí", inferred: "inferido" },
+      request: "Solicitud", ask: "Por favor, revisen el estado de esta operación e indíquenme qué se necesita para resolverla.",
+      unknown: "Si falta algún dato, díganme cuál y lo aporto.",
+      safety: "No comparto ni compartiré mi frase semilla ni mi clave privada; no las necesito para esta consulta.",
+      thanks: "Gracias.", provider: "Proveedor",
+    },
+    en: {
+      subject: "Crypto transaction inquiry", greeting: "Hello, support team:",
+      intro: "I need help with an operation that is not showing up as expected.", summary: "Summary",
+      data: "Transaction data", basis: { chain: "verified on-chain", declared: "reported by me", inferred: "inferred" },
+      request: "Request", ask: "Please review the status of this operation and tell me what is needed to resolve it.",
+      unknown: "If any data is missing, tell me which one and I will provide it.",
+      safety: "I am not sharing, and will not share, my seed phrase or private key; they are not needed for this inquiry.",
+      thanks: "Thank you.", provider: "Provider",
+    },
+    pt: {
+      subject: "Consulta sobre operação cripto", greeting: "Olá, equipe de suporte:",
+      intro: "Preciso de ajuda com uma operação que não aparece como esperado.", summary: "Resumo",
+      data: "Dados da operação", basis: { chain: "verificado na rede", declared: "informado por mim", inferred: "inferido" },
+      request: "Solicitação", ask: "Por favor, revisem o status desta operação e me informem o que é necessário para resolvê-la.",
+      unknown: "Se faltar algum dado, informem qual e eu o fornecerei.",
+      safety: "Não compartilho nem compartilharei minha frase-semente ou chave privada; elas não são necessárias para esta consulta.",
+      thanks: "Obrigado.", provider: "Provedor",
+    },
+  };
+
+  /**
+   * Ticket copiable para el soporte de un proveedor. Solo datos de la operación:
+   * nunca incluye claves; el texto indica expresamente que no se comparten.
+   * @returns {{subject: string, body: string, text: string}}
+   */
+  function buildSupportTicket(answers, result, opts) {
+    const options = opts || {};
+    const locale = options.locale || (typeof K.getLocale === "function" ? K.getLocale() : "es");
+    const c = TICKET_COPY[locale] || TICKET_COPY.es;
+    const provider = typeof K.findProvider === "function" ? K.findProvider((answers || {}).provider) : null;
+    const subject = `${c.subject}${provider ? ` · ${provider.label}` : ""} · ${result.verdict.code}`;
+    const lines = [c.greeting, c.intro, "", `${c.summary}: ${result.verdict.headline}`, ""];
+    lines.push(`${c.data}:`);
+    if (provider) lines.push(`- ${c.provider}: ${provider.label}`);
+    for (const f of (result.facts || []).filter((x) => x.basis !== "inferred").slice(0, 14)) {
+      lines.push(`- ${f.label}: ${f.value} (${c.basis[f.basis] || f.basis})`);
+    }
+    lines.push("", `${c.request}: ${c.ask}`, c.unknown, "", c.safety, "", c.thanks);
+    const body = lines.join("\n");
+    return { subject, body, text: `${subject}\n\n${body}` };
+  }
+
+  Object.assign(K, { LEVEL_LABEL, STATUS_LABEL, BASIS_LABEL, OWNER_LABEL, RATING_LABEL, RECOVER_LABEL, levelLabel, statusLabel, ratingLabel, recoverLabel, buildReport, buildSupportTicket });
   if (typeof module !== "undefined" && module.exports) module.exports = K;
 })();

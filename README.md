@@ -30,6 +30,17 @@ Redes EVM soportadas: Ethereum, Polygon, Optimism, Arbitrum, Base.
 - **Escritorio (≥ 64 em):** resumen del dictamen y acciones en un panel lateral que acompaña la lectura, detalles abiertos, datos en dos columnas, atajos de teclado (teclas 1–9 eligen una opción) y estados hover solo con puntero fino.
 - Respeta modo claro/oscuro, movimiento reducido, colores forzados e impresión (los apartados plegados se abren al imprimir).
 
+## Quién controla los fondos, plazos y contacto con el proveedor
+
+Cada dictamen incluye una guía derivada **después** de decidir el veredicto (no lo influye):
+
+- **Custodia** (`guidance.custody`): quién controla los fondos (tú, el proveedor, un contrato, un tercero, nadie o no determinado), tu rol y el de la contraparte.
+- **Plazo estimado** (`guidance.timeframe`): solo cifras orientativas de `timingProfile`; siempre «estimación, no garantía».
+- **Modo de acción** (`guidance.actionMode`): `self_service`, `provider_ticket`, `wait` o `none`. Si la recuperación es «no recuperable» o «poco probable», nunca se ofrece una vía de rescate.
+- **Checklist previo** (`guidance.precheckItems`) que siempre termina con la advertencia de no compartir frase semilla ni clave privada.
+- **Ticket copiable** (`buildSupportTicket`, ES/EN/PT) y **enlaces oficiales** (`PROVIDER_SUPPORT`): Binance, Coinbase, Kraken, OKX, Bybit, MetaMask, Ledger y Across, verificados el 2026-11-28. Para el resto se muestra el texto genérico «busca el canal oficial en la app del proveedor».
+- La asistencia técnica independiente queda fuera de esta versión. 4kiscan no custodia fondos ni pide nunca claves.
+
 ## Estructura
 
 | Ruta | Contenido |
@@ -39,7 +50,7 @@ Redes EVM soportadas: Ethereum, Polygon, Optimism, Arbitrum, Base.
 | `js/interview.js` | Preguntas, validación y flujo |
 | `js/evidence.js` | Recolección de evidencia on-chain |
 | `js/evaluate.js` | Motor de evaluación (26 veredictos) |
-| `js/report.js` | Informe copiable |
+| `js/report.js` | Informe y ticket de soporte copiables |
 | `js/diagnose.js`, `js/radar.js` | Diagnóstico de origen y búsqueda en destino (puerto de la app original) |
 | `js/rpc.js`, `js/input.js`, `js/util.js` | Alchemy/DefiLlama/LI.FI, validación de entradas, utilidades |
 | `js/data.js`, `js/providers.js`, `js/concepts.js` | Redes, catálogo de bridges/DEX, proveedores, glosario |
@@ -47,7 +58,7 @@ Redes EVM soportadas: Ethereum, Polygon, Optimism, Arbitrum, Base.
 ## Pruebas
 
 ```
-npm test    # node --test, 134 pruebas unitarias, sin dependencias
+npm test    # node --test, 154 pruebas unitarias, sin dependencias
 ```
 
 Además se validó en navegador real (Playwright con red simulada): entrevista completa, modo claro/oscuro, móvil, `file://` y ausencia de violaciones CSP.
