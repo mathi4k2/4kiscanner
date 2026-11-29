@@ -169,7 +169,8 @@
     const inputMode = q.type === "number" ? ' inputmode="decimal"' : "";
     return `<form class="qform" data-form="${esc(q.id)}" novalidate>
       <label class="field" for="answer-input"><span class="field__label">${K.t("answer")}</span>
-        <input id="answer-input" type="text" class="${mono.trim()}" value="${esc(prev)}" placeholder="${esc(q.placeholder || "")}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="${q.optional ? "next" : "done"}"${inputMode} aria-describedby="answer-error"></label>
+        <input id="answer-input" type="text" class="${mono.trim()}" value="${esc(prev)}" placeholder="${esc(q.placeholder || "")}" maxlength="${q.type === "text" ? 80 : q.type === "number" ? 32 : 300}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="${q.optional ? "next" : "done"}"${inputMode} aria-describedby="answer-hint answer-error"></label>
+      <p class="hint" id="answer-hint" data-kind=""></p>
       <p class="error" id="answer-error" role="alert"></p>
       <div class="actions"><button type="submit" class="btn">${K.t("continue")}</button>${q.optional ? `<button type="button" class="btn btn--quiet" data-skip>${K.t("unknownAnswer")}</button>` : ""}</div>
     </form>`;
@@ -365,7 +366,7 @@
     state.answers = answers;
     if (result.note) state.notes[id] = result.note;
     else delete state.notes[id];
-    state.flash = result.note && ["error", "warn"].includes(result.note.severity) ? result.note : null;
+    state.flash = result.note && ["error", "warn", "info"].includes(result.note.severity) ? result.note : null;
     state.flashId = state.flash ? id : null;
     for (const key of Object.keys(state.notes)) if (state.answers[key] === undefined) delete state.notes[key];
     state.draft = null;
@@ -504,6 +505,28 @@
       else if (action === "settings") openSettings();
     }
   }
+  /** Pista en vivo (sin bloquear): formato válido, aviso o error mientras se escribe o pega. */
+  function onStageInput(event) {
+    const input = event.target;
+    if (!input || input.id !== "answer-input") return;
+    const form = input.closest("form[data-form]");
+    const hint = $("#answer-hint");
+    if (!form || !hint) return;
+    const error = $("#answer-error");
+    if (error) error.textContent = "";
+    input.removeAttribute("aria-invalid");
+    const id = form.dataset.form;
+    const question = K.QUESTIONS.find((q) => q.id === id);
+    if (!question || !["number", "address", "hash"].includes(question.type) || !input.value.trim()) {
+      hint.textContent = "";
+      hint.dataset.kind = "";
+      return;
+    }
+    const result = K.validateAnswer(id, input.value, state.answers);
+    const note = result.note;
+    hint.dataset.kind = result.ok ? (note ? note.severity : "ok") : "error";
+    hint.textContent = result.ok ? (note ? note.title : K.t("hintOk")) : (note ? note.title : result.error);
+  }
   function onStageSubmit(event) {
     const form = event.target.closest("form[data-form]");
     if (!form) return;
@@ -623,6 +646,7 @@
     loadSession();
     $("#stage").addEventListener("click", onStageClick);
     $("#stage").addEventListener("submit", onStageSubmit);
+    $("#stage").addEventListener("input", onStageInput);
     $("#transcript").addEventListener("click", onTranscriptClick);
     $("#open-settings").addEventListener("click", openSettings);
     $("#key-test").addEventListener("click", testKey);

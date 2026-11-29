@@ -41,6 +41,14 @@ Cada dictamen incluye una guía derivada **después** de decidir el veredicto (n
 - **Ticket copiable** (`buildSupportTicket`, ES/EN/PT) y **enlaces oficiales** (`PROVIDER_SUPPORT`): Binance, Coinbase, Kraken, OKX, Bybit, MetaMask, Ledger y Across, verificados el 2026-11-28. Para el resto se muestra el texto genérico «busca el canal oficial en la app del proveedor».
 - La asistencia técnica independiente queda fuera de esta versión. 4kiscan no custodia fondos ni pide nunca claves.
 
+## Validación de lo que escribe el usuario
+
+- **Pegados limpios:** se quitan comillas, corchetes, puntuación final y caracteres invisibles; un hash o dirección partido por espacios se une; un enlace de explorador a `/address/` o `/token/` se acepta como dirección.
+- **Pista en vivo** mientras se escribe o pega (formato válido, aviso o error), sin bloquear.
+- **Cruces entre respuestas:** red del enlace del explorador vs. red de origen declarada; formato de la dirección vs. red de destino (incluidas Tron, Solana y Bitcoin).
+- **Monto:** límite razonable, aviso si `1.234` es ambiguo (decimales o miles) y si excede los decimales del token.
+- Una dirección no EVM coherente con una red no EVM declarada ya no se dictamina como «dirección no válida».
+
 ## Estructura
 
 | Ruta | Contenido |
@@ -58,7 +66,7 @@ Cada dictamen incluye una guía derivada **después** de decidir el veredicto (n
 ## Pruebas
 
 ```
-npm test    # node --test, 154 pruebas unitarias, sin dependencias
+npm test    # node --test, 164 pruebas unitarias, sin dependencias
 ```
 
 Además se validó en navegador real (Playwright con red simulada): entrevista completa, modo claro/oscuro, móvil, `file://` y ausencia de violaciones CSP.

@@ -11,6 +11,24 @@
   const locale = () => typeof K.getLocale === "function" ? K.getLocale() : "es";
   const text = (es, en, pt) => locale() === "en" ? en : locale() === "pt" ? pt : es;
 
+  /**
+   * Normaliza lo pegado: quita caracteres invisibles, comillas o corchetes que
+   * envuelven el texto y puntuación final. Si el resultado es hexadecimal con
+   * espacios internos (copiado de un PDF o un chat), los une.
+   */
+  function cleanPaste(raw) {
+    let s = String(raw == null ? "" : raw).replace(/[\u200B-\u200D\u2060\uFEFF\u00A0]/g, " ").trim();
+    s = s.replace(/[.,;:]+$/, "").trim();
+    const wrappers = { '"': '"', "'": "'", "`": "`", "<": ">", "(": ")", "[": "]", "«": "»", "“": "”" };
+    for (let i = 0; i < 3 && s.length > 1 && wrappers[s[0]] && s[s.length - 1] === wrappers[s[0]]; i++) s = s.slice(1, -1).trim();
+    s = s.replace(/[.,;:]+$/, "").trim();
+    if (/^(0x)?[0-9a-f\s]+$/i.test(s) && /\s/.test(s)) {
+      const compact = s.replace(/\s+/g, "");
+      if (/^(0x)?[0-9a-f]{40}$/i.test(compact) || /^(0x)?[0-9a-f]{64}$/i.test(compact)) s = compact;
+    }
+    return s;
+  }
+
   function chainFromExplorerHost(host) {
     const wanted = String(host || "").toLowerCase().replace(/^www\./, "");
     for (const [name, chain] of Object.entries(K.CHAINS)) {
@@ -21,7 +39,7 @@
 
   /** @returns {{kind:string, hash?:string, chain?:string|null, length?:number}} */
   function classifyTxInput(raw) {
-    const s = String(raw == null ? "" : raw).trim();
+    const s = cleanPaste(raw);
     if (!s) return { kind: "empty" };
     if (K.TX_HASH_RE.test(s)) return { kind: "evm_tx", hash: s.toLowerCase() };
 
@@ -51,7 +69,7 @@
         return null;
       case "explorer_url":
         return {
-          severity: "info",
+          severity: cls.chain ? "info" : "warn",
           title: text("Se detectó un enlace de explorador", "Explorer link detected", "Link de explorador detectado"),
           detail: cls.chain
             ? text(`Se extrajo el hash y la red (${cls.chain}) del enlace.`, `The hash and network (${cls.chain}) were extracted from the link.`, `O hash e a rede (${cls.chain}) foram extraídos do link.`)
@@ -98,8 +116,11 @@
 
   /** @returns {{kind:string, address?:string, checksum?:string, length?:number}} */
   function classifyAddress(raw) {
-    const s = String(raw == null ? "" : raw).trim();
+    let s = cleanPaste(raw);
     if (!s) return { kind: "empty" };
+    // Enlace de explorador a una dirección o token: se extrae la dirección.
+    const link = s.match(/^https?:\/\/[^/\s]+\/(?:address|token)\/(0x[a-fA-F0-9]{40})(?:[/?#]\S*)?$/i);
+    if (link) s = link[1];
 
     if (K.ADDRESS_RE.test(s)) {
       const lower = s.toLowerCase();
@@ -205,6 +226,7 @@
     classifyAddress,
     explainAddressInput,
     chainFromExplorerHost,
+    cleanPaste,
   });
   if (typeof module !== "undefined" && module.exports) module.exports = K;
 })();

@@ -412,3 +412,12 @@ button, summary { touch-action: manipulation; -webkit-tap-highlight-color: trans
 @media (max-width: 63.99em) { .guide { order: 1; } }
 @media (max-width: 39.99em) { .guide__support .btn { width: 100%; min-height: 2.75rem; } }
 @media (max-width: 39.99em) { .link-status { max-width: 10.5rem; min-width: 0; border-radius: 1.2rem; } }
+
+/* Pista de validación en vivo y aviso sin JavaScript */
+.hint { margin: 0.35rem 0 0; min-height: 1.3em; max-width: 34rem; font-size: 0.9rem; color: var(--ink-soft); }
+.hint:empty { display: none; }
+.hint[data-kind="ok"] { color: var(--ok); }
+.hint[data-kind="warn"] { color: var(--attention); }
+.hint[data-kind="error"] { color: var(--problem); }
+.hint[data-kind="info"] { color: var(--wait); }
+.noscript { margin: 1rem; padding: 1rem; border: 1px solid var(--rule); }

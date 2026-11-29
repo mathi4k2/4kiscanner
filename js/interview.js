@@ -419,6 +419,72 @@
     return out;
   }
 
+  const tri = (es, en, pt) => (locale() === "en" ? en : locale() === "pt" ? pt : es);
+  const TOKEN_DECIMALS = { USDC: 6, USDT: 6, ETH: 18, WETH: 18, POL: 18 };
+  const MAX_AMOUNT = 1e15;
+  const EVM_KINDS = ["evm", "evm_missing_prefix", "evm_bad_checksum", "evm_zero", "evm_burn"];
+  const NETWORK_ADDRESS_KIND = { Tron: "tron", Solana: "solana", Bitcoin: "bitcoin" };
+
+  /** Aviso cuando el formato del monto es ambiguo o excede lo que admite el token. */
+  function amountNote(raw, value, answers) {
+    const compact = String(raw).trim().replace(/\s+/g, "").replace(/^[$€]/, "");
+    const m = compact.match(/^(\d{1,3})[.,](\d{3})$/);
+    if (m && Number(m[1]) > 0) {
+      const thousands = m[1] + m[2];
+      return {
+        severity: "warn",
+        title: tri(`${compact}: ¿decimales o miles?`, `${compact}: decimals or thousands?`, `${compact}: decimais ou milhares?`),
+        detail: tri(`Se interpretó como ${value} (con decimales). Si querías decir ${thousands}, escríbelo sin separadores.`, `It was read as ${value} (with decimals). If you meant ${thousands}, write it without separators.`, `Foi interpretado como ${value} (com decimais). Se você quis dizer ${thousands}, escreva sem separadores.`),
+      };
+    }
+    const decimals = TOKEN_DECIMALS[(answers || {}).asset];
+    const fraction = String(value).split(".")[1] || "";
+    if (decimals !== undefined && fraction.length > decimals) {
+      return {
+        severity: "warn",
+        title: tri(`${answers.asset} admite como máximo ${decimals} decimales`, `${answers.asset} supports at most ${decimals} decimals`, `${answers.asset} admite no máximo ${decimals} casas decimais`),
+        detail: tri("Con este monto no se podrá comparar con lo que se movió en la red. Revisa que lo copiaste bien.", "This amount cannot be compared with what moved on the network. Check that you copied it correctly.", "Com este valor não será possível comparar com o que se moveu na rede. Confira se você o copiou corretamente."),
+      };
+    }
+    return null;
+  }
+
+  /** Dirección no EVM coherente con una red no EVM declarada: no es un error del usuario. */
+  function coherentNonEvmNote(cls, answers) {
+    const dst = (answers || {}).dst_network;
+    if (!NETWORK_ADDRESS_KIND[dst] || NETWORK_ADDRESS_KIND[dst] !== cls.kind) return null;
+    return {
+      severity: "info",
+      title: tri(`La dirección es coherente con la red ${dst}`, `The address is consistent with the ${dst} network`, `O endereço é coerente com a rede ${dst}`),
+      detail: tri("4kiscan solo verifica redes EVM: para esta red el dictamen se basa en lo que declaraste.", "4kiscan only verifies EVM networks: for this network the verdict is based on what you reported.", "O 4kiscan só verifica redes EVM: para esta rede o veredicto se baseia no que você informou."),
+    };
+  }
+
+  /** Cruza el formato de la dirección con la red de destino declarada. */
+  function addressNetworkNote(cls, answers) {
+    const dst = (answers || {}).dst_network;
+    const expected = NETWORK_ADDRESS_KIND[dst];
+    if (!expected || cls.kind === expected || cls.kind === "empty") return null;
+    return {
+      severity: "warn",
+      title: tri(`La red de destino es ${dst}, pero la dirección no tiene ese formato`, `The destination network is ${dst}, but the address does not have that format`, `A rede de destino é ${dst}, mas o endereço não tem esse formato`),
+      detail: EVM_KINDS.includes(cls.kind)
+        ? tri("Parece una dirección EVM (0x…). Revisa si elegiste la red correcta o si copiaste otra dirección.", "It looks like an EVM address (0x…). Check whether you chose the right network or copied a different address.", "Parece um endereço EVM (0x…). Verifique se escolheu a rede certa ou se copiou outro endereço.")
+        : tri("Una de las dos respuestas probablemente es incorrecta: revisa la red y la dirección.", "One of the two answers is probably wrong: check the network and the address.", "Uma das duas respostas provavelmente está errada: confira a rede e o endereço."),
+    };
+  }
+
+  /** Cruza la red del enlace del explorador con la red declarada de origen. */
+  function hashNetworkNote(cls, answers) {
+    const declared = (answers || {}).src_network;
+    if (!cls.chain || !declared || !K.CHAINS[declared] || cls.chain === declared) return null;
+    return {
+      severity: "warn",
+      title: tri(`El enlace es de ${cls.chain}, pero indicaste ${declared}`, `The link is from ${cls.chain}, but you said ${declared}`, `O link é de ${cls.chain}, mas você indicou ${declared}`),
+      detail: tri("Se usará la red del enlace para buscar la transacción. Si la red que declaraste era la correcta, revisa el enlace.", "The link’s network will be used to look up the transaction. If the network you declared was correct, check the link.", "A rede do link será usada para procurar a transação. Se a rede que você declarou estava certa, confira o link."),
+    };
+  }
+
   function parseAmount(raw) {
     let s = String(raw).trim().replace(/\s+/g, "").replace(/^[$€]/, "");
     if (!s) return null;
@@ -434,7 +500,8 @@
       s = s.split(".").join("");
     }
     if (!/^\d+(\.\d+)?$/.test(s)) return null;
-    return Number(s) > 0 ? s : null;
+    const n = Number(s);
+    return n > 0 && n <= MAX_AMOUNT ? s : null;
   }
 
   /**
@@ -459,22 +526,28 @@
       }
       case "number": {
         const n = parseAmount(raw);
-        return n ? { ok: true, value: n } : { ok: false, error: translate("errAmount", "Escribe un monto válido, por ejemplo 250 o 0,5.") };
+        if (!n) return { ok: false, error: translate("errAmount", "Escribe un monto válido, por ejemplo 250 o 0,5.") };
+        const note = amountNote(raw, n, ctx);
+        return note ? { ok: true, value: n, note } : { ok: true, value: n };
       }
       case "address": {
         const text = String(raw == null ? "" : raw).trim();
         if (!text) return { ok: true, value: null };
         const cls = K.classifyAddress(text);
-        const note = K.explainAddressInput(cls);
+        const base = coherentNonEvmNote(cls, ctx) || K.explainAddressInput(cls);
+        const mismatch = addressNetworkNote(cls, ctx);
+        const note = base && base.severity === "error" ? base : mismatch || base;
         let value = text;
         if (cls.kind === "evm" || cls.kind === "evm_missing_prefix") value = cls.address;
+        else value = K.cleanPaste(text);
         return { ok: true, value, note: note || undefined, extra: { dst_address_kind: cls.kind } };
       }
       case "hash": {
         const text = String(raw == null ? "" : raw).trim();
         if (!text) return { ok: true, value: null };
         const cls = K.classifyTxInput(text);
-        const note = K.explainTxInput(cls);
+        const base = K.explainTxInput(cls);
+        const note = hashNetworkNote(cls, ctx) || base;
         if (cls.kind === "evm_tx" || cls.kind === "explorer_url" || cls.kind === "hash_without_prefix") {
           return { ok: true, value: cls.hash, note: note || undefined, extra: { tx_chain_hint: cls.chain || null } };
         }

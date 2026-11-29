@@ -128,9 +128,10 @@
       SOURCE_FLOWS.includes(A.flow) && srcKind !== "unknown" && dstKind !== "unknown" && A.src_network !== A.dst_network;
 
     const addrCls = E.addrClass || null;
-    const addressProblem =
-      addrCls && !["evm", "evm_missing_prefix"].includes(addrCls.kind) ? addrCls.kind : null;
     const addrNet = addrCls ? K.addressMatchesNetwork(addrCls.kind, A.dst_network) : null;
+    // Una dirección no EVM coherente con una red no EVM declarada no es un error de entrada.
+    const addressProblem =
+      addrCls && !["evm", "evm_missing_prefix"].includes(addrCls.kind) && !(addrNet === true && !/^evm/.test(addrCls.kind)) ? addrCls.kind : null;
 
     return { A, E, D, R, I, has, txState, provider, protocol, delivery, deliveryChain, deliveryHash, inboundState, timing, elapsed, timingStatus, src, dst, srcKind, dstKind, declaredMismatch, addrCls, addressProblem, addrNet };
   }
