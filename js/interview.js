@@ -567,6 +567,26 @@
     return { answers: next, result };
   }
 
+  /**
+   * Reconstruye las respuestas guardadas pasando cada una otra vez por la validación,
+   * en el orden de la entrevista. Se detiene en la primera ausente o inválida, de modo
+   * que una sesión alterada o corrupta nunca introduce valores fuera de lo permitido.
+   */
+  function sanitizeAnswers(saved) {
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+    let answers = {};
+    for (let i = 0; i < QUESTIONS.length + 2; i++) {
+      const q = nextQuestion(answers);
+      if (!q || !Object.prototype.hasOwnProperty.call(saved, q.id)) break;
+      const value = saved[q.id];
+      if (value !== null && typeof value !== "string" && typeof value !== "number") break;
+      const out = applyAnswer(answers, q.id, value === null ? SKIP : String(value));
+      if (!out.result.ok) break;
+      answers = out.answers;
+    }
+    return answers;
+  }
+
   /** Texto legible de las respuestas (para mostrar «lo que nos contaste»). */
   function describeAnswers(answers) {
     const rows = [];
@@ -584,6 +604,6 @@
     return rows;
   }
 
-  Object.assign(K, { SKIP, UNKNOWN, QUESTIONS, nextQuestion, applicableQuestions, progress, pruneAnswers, parseAmount, validateAnswer, applyAnswer, describeAnswers });
+  Object.assign(K, { SKIP, UNKNOWN, QUESTIONS, nextQuestion, applicableQuestions, progress, pruneAnswers, parseAmount, validateAnswer, applyAnswer, sanitizeAnswers, describeAnswers });
   if (typeof module !== "undefined" && module.exports) module.exports = K;
 })();

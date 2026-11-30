@@ -52,9 +52,14 @@
     try {
       const saved = JSON.parse(store.get("sessionStorage", SESSION_STORE) || "null");
       if (saved && saved.answers && typeof saved.answers === "object" && Object.keys(saved.answers).length) {
-        state.answers = K.pruneAnswers(saved.answers);
-        state.notes = saved.notes && typeof saved.notes === "object" ? saved.notes : {};
-        state.stage = "interview";
+        state.answers = K.sanitizeAnswers(saved.answers);
+        state.notes = {};
+        for (const q of K.QUESTIONS) {
+          if (!["number", "address", "hash"].includes(q.type) || state.answers[q.id] == null) continue;
+          const check = K.validateAnswer(q.id, state.answers[q.id], state.answers);
+          if (check.note) state.notes[q.id] = check.note;
+        }
+        if (Object.keys(state.answers).length) state.stage = "interview";
       }
     } catch (error) { /* sesión corrupta: se ignora */ }
   }

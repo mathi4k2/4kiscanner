@@ -5,6 +5,7 @@
   "description": "4kiscan: triage de transacciones EVM, HTML + CSS + JS vanilla (sin build ni dependencias).",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "serve": "python3 -m http.server 8080"
+    "serve": "python3 -m http.server 8080",
+    "e2e": "node e2e/interview.js && node e2e/guide.js && node e2e/hints.js && node e2e/xss.js"
   }
 }
