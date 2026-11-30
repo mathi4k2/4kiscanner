@@ -66,7 +66,7 @@ Cada dictamen incluye una guía derivada **después** de decidir el veredicto (n
 ## Pruebas
 
 ```
-npm test    # node --test, 168 pruebas unitarias, sin dependencias
+npm test    # node --test, 170 pruebas unitarias, sin dependencias
 ```
 
 Además hay pruebas de extremo a extremo en navegador real (Playwright con red simulada) en `e2e/`: entrevista completa, ticket de soporte, pistas de validación, inyección de HTML (XSS), móvil y escritorio, y ausencia de violaciones CSP. No forman parte de `npm test` porque necesitan Playwright:

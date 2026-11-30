@@ -458,7 +458,7 @@
   }
 
   async function copyReport() { return copyText(K.buildReport(state.answers, state.result, { links: explorerLinks(), locale: K.getLocale() }), "toastCopied"); }
-  async function copyTicket() { return copyText(K.buildSupportTicket(state.answers, state.result, { locale: K.getLocale() }).text, "toastTicketCopied"); }
+  async function copyTicket() { return copyText(K.buildSupportTicket(state.answers, state.result, { links: explorerLinks(), locale: K.getLocale() }).text, "toastTicketCopied"); }
   async function copyText(text, okKey) {
     let ok = false;
     try {

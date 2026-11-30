@@ -136,7 +136,7 @@
       request: "Solicitud", ask: "Por favor, revisen el estado de esta operación e indíquenme qué se necesita para resolverla.",
       unknown: "Si falta algún dato, díganme cuál y lo aporto.",
       safety: "No comparto ni compartiré mi frase semilla ni mi clave privada; no las necesito para esta consulta.",
-      thanks: "Gracias.", provider: "Proveedor",
+      thanks: "Gracias.", provider: "Proveedor", hash: "Hash de la transacción", links: "Enlaces",
     },
     en: {
       subject: "Crypto transaction inquiry", greeting: "Hello, support team:",
@@ -145,7 +145,7 @@
       request: "Request", ask: "Please review the status of this operation and tell me what is needed to resolve it.",
       unknown: "If any data is missing, tell me which one and I will provide it.",
       safety: "I am not sharing, and will not share, my seed phrase or private key; they are not needed for this inquiry.",
-      thanks: "Thank you.", provider: "Provider",
+      thanks: "Thank you.", provider: "Provider", hash: "Transaction hash", links: "Links",
     },
     pt: {
       subject: "Consulta sobre operação cripto", greeting: "Olá, equipe de suporte:",
@@ -154,7 +154,7 @@
       request: "Solicitação", ask: "Por favor, revisem o status desta operação e me informem o que é necessário para resolvê-la.",
       unknown: "Se faltar algum dado, informem qual e eu o fornecerei.",
       safety: "Não compartilho nem compartilharei minha frase-semente ou chave privada; elas não são necessárias para esta consulta.",
-      thanks: "Obrigado.", provider: "Provedor",
+      thanks: "Obrigado.", provider: "Provedor", hash: "Hash da transação", links: "Links",
     },
   };
 
@@ -171,10 +171,13 @@
     const subject = `${c.subject}${provider ? ` · ${provider.label}` : ""} · ${result.verdict.code}`;
     const lines = [c.greeting, c.intro, "", `${c.summary}: ${result.verdict.headline}`, ""];
     lines.push(`${c.data}:`);
-    if (provider) lines.push(`- ${c.provider}: ${provider.label}`);
-    for (const f of (result.facts || []).filter((x) => x.basis !== "inferred").slice(0, 14)) {
-      lines.push(`- ${f.label}: ${f.value} (${c.basis[f.basis] || f.basis})`);
-    }
+    const hash = (answers || {}).tx_hash;
+    if (hash) lines.push(`- ${c.hash}: ${hash}`);
+    const factLines = (result.facts || []).filter((x) => x.basis !== "inferred").slice(0, 14)
+      .map((f) => `- ${f.label}: ${f.value} (${c.basis[f.basis] || f.basis})`);
+    if (provider && !factLines.some((line) => line.includes(provider.label))) lines.push(`- ${c.provider}: ${provider.label}`);
+    lines.push(...factLines);
+    for (const link of options.links || []) lines.push(`- ${link.label}: ${link.url}`);
     lines.push("", `${c.request}: ${c.ask}`, c.unknown, "", c.safety, "", c.thanks);
     const body = lines.join("\n");
     return { subject, body, text: `${subject}\n\n${body}` };
